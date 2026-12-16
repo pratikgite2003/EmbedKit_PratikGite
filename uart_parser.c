@@ -393,6 +393,7 @@ int main(void)
             timestamps,
             sizeof(data) / sizeof(data[0])
         );
+        printf("Timeout is disabled. No timeout recovery will occur.\n");
     }
 
     return 0;
