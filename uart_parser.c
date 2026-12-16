@@ -173,6 +173,7 @@ int UART_Parser_FeedByte(
 
             if (byte == parser->checksum)
             {
+                /* Display successfully received frame */
                 printf("\nFRAME OK CMD=0x%02X LEN=%u PAYLOAD=[",
                        (unsigned int)parser->cmd,
                        (unsigned int)parser->len);
@@ -260,13 +261,7 @@ void UART_Parser_FeedBuffer(
         }
 
         /* Display parser result */
-        if (result == PARSER_SUCCESS)
-        {
-            printf("t=%3u ms byte=0x%02X -> FRAME OK\n",
-                   (unsigned int)timestamps[i],
-                   (unsigned int)data[i]);
-        }
-        else if (result == PARSER_CHECKSUM_ERROR)
+        if (result == PARSER_CHECKSUM_ERROR)
         {
             printf("t=%3u ms byte=0x%02X -> CHECKSUM ERROR\n",
                    (unsigned int)timestamps[i],
@@ -278,7 +273,8 @@ void UART_Parser_FeedBuffer(
                    (unsigned int)timestamps[i],
                    (unsigned int)data[i]);
         }
-        else if (result == PARSER_IN_PROGRESS)
+        else if ((result == PARSER_IN_PROGRESS) &&
+                 (parser->state != WAIT_FOR_SOF))
         {
             printf("t=%3u ms byte=0x%02X -> receiving...\n",
                    (unsigned int)timestamps[i],
@@ -323,15 +319,12 @@ int main(void)
         const uint8_t data[] =
         {
             0xAA, 0x01, 0x03, 0x10,
-            0xAA, 0x01, 0x03,
-            0x10, 0x20, 0x30, 0x02
+            0xAA, 0x05, 0x01, 0x7F, 0x7B
         };
 
         const uint32_t timestamps[] =
         {
-            0, 5, 10, 15,
-            200, 205, 210,
-            215, 220, 225, 230
+            0, 5, 10, 15, 200, 205, 210, 215, 220
         };
 
         printf("\n========== TEST 2: TIMEOUT AND RECOVERY ==========\n");
@@ -352,18 +345,16 @@ int main(void)
         const uint8_t data[] =
         {
             /* Frame 1 */
-            0xAA, 0x01, 0x03,
-            0x10, 0x20, 0x30, 0x02,
+            0xAA, 0x03, 0x01, 0x55, 0x57,
 
             /* Frame 2 */
-            0xAA, 0x02, 0x02,
-            0xA1, 0xB2, 0x13
+            0xAA, 0x04, 0x02, 0xAA, 0xBB, 0x17
         };
 
         const uint32_t timestamps[] =
         {
-            0, 5, 10, 15, 20, 25, 30,
-            35, 40, 45, 50, 55, 60
+            0, 5, 10, 15, 20,
+            25, 30, 35, 40, 45, 50
         };
 
         printf("\n========== TEST 3: BACK-TO-BACK FRAMES ==========\n");
@@ -383,13 +374,13 @@ int main(void)
     {
         const uint8_t data[] =
         {
-            0xAA, 0x01, 0x03,
-            0x10, 0x20, 0x30, 0x02
+            0xAA, 0x01, 0x03, 0x10,
+            0xAA, 0x05, 0x01, 0x7F, 0x7B
         };
 
         const uint32_t timestamps[] =
         {
-            0, 5, 10, 15, 1000, 1005, 1010
+            0, 5, 10, 15, 200, 205, 210, 215, 220
         };
 
         printf("\n========== TEST 4: TIMEOUT DISABLED ==========\n");
